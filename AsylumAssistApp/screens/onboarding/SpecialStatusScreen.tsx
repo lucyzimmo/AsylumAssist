@@ -10,6 +10,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  Image,
+  Linking,
 } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { StackScreenProps } from '@react-navigation/stack';
@@ -32,22 +34,26 @@ interface SpecialStatusFormData {
   hasTPS: 'yes' | 'no' | '';
   tpsCountry?: string;
   hasParole: 'yes' | 'no' | '';
-  paroleType?: string;
   paroleExpirationDate?: Date | null;
+  hasVisa: 'yes' | 'no' | '';
+  visaExpirationDate?: Date | null;
   hasOtherStatus: 'yes' | 'no' | '';
   otherStatusDescription?: string;
 }
 
 type SpecialStatusScreenProps = StackScreenProps<AuthStackParamList, 'SpecialStatus'>;
 
-export const SpecialStatusScreen: React.FC<SpecialStatusScreenProps> = ({ 
-  navigation, 
-  route 
+export const SpecialStatusScreen: React.FC<SpecialStatusScreenProps> = ({
+  navigation,
+  route
 }) => {
   const [showTPSInfo, setShowTPSInfo] = useState(false);
+  const [showTPSEligibilityInfo, setShowTPSEligibilityInfo] = useState(false);
   const [showParoleInfo, setShowParoleInfo] = useState(false);
+  const [showParoleDocInfo, setShowParoleDocInfo] = useState(false);
   const [showOtherStatusInfo, setShowOtherStatusInfo] = useState(false);
   const [isGeneratingTimeline, setIsGeneratingTimeline] = useState(false);
+  const [showTPSApplicationInfo, setShowTPSApplicationInfo] = useState(false);
 
   const {
     control,
@@ -59,8 +65,9 @@ export const SpecialStatusScreen: React.FC<SpecialStatusScreenProps> = ({
       hasTPS: '',
       tpsCountry: '',
       hasParole: '',
-      paroleType: '',
       paroleExpirationDate: null,
+      hasVisa: '',
+      visaExpirationDate: null,
       hasOtherStatus: '',
       otherStatusDescription: '',
     },
@@ -70,7 +77,17 @@ export const SpecialStatusScreen: React.FC<SpecialStatusScreenProps> = ({
   const hasTPS = watch('hasTPS');
   const tpsCountry = watch('tpsCountry');
   const hasParole = watch('hasParole');
+  const hasVisa = watch('hasVisa');
   const hasOtherStatus = watch('hasOtherStatus');
+
+  const handleOpenLink = async (url: string) => {
+    try {
+      await Linking.openURL(url);
+    } catch (error) {
+      console.error('Failed to open link:', error);
+      Alert.alert('Unable to open link', 'Please try again or copy the URL into your browser.');
+    }
+  };
 
   const handleComplete = async (data: SpecialStatusFormData) => {
     setIsGeneratingTimeline(true);
@@ -86,8 +103,9 @@ export const SpecialStatusScreen: React.FC<SpecialStatusScreenProps> = ({
         tpsCountry: data.tpsCountry,
         tpsExpirationDate,
         hasParole: data.hasParole as 'yes' | 'no',
-        paroleType: data.paroleType,
         paroleExpirationDate: data.paroleExpirationDate?.toISOString(),
+        hasVisa: data.hasVisa as 'yes' | 'no',
+        visaExpirationDate: data.visaExpirationDate?.toISOString(),
         hasOtherStatus: data.hasOtherStatus as 'yes' | 'no',
         otherStatusDescription: data.otherStatusDescription,
       };
@@ -177,7 +195,7 @@ export const SpecialStatusScreen: React.FC<SpecialStatusScreenProps> = ({
             <View style={styles.questionContainer}>
               <View style={styles.questionHeader}>
                 <Text style={styles.questionTitle}>
-                  Do you have Temporary Protected Status (TPS)?
+                  Did you ever have Temporary Protected Status (TPS)?
                 </Text>
                 <TouchableOpacity
                   onPress={() => setShowTPSInfo(true)}
@@ -216,10 +234,38 @@ export const SpecialStatusScreen: React.FC<SpecialStatusScreenProps> = ({
             {/* Conditional Fields for TPS */}
             {hasTPS === 'yes' && (
               <>
+                <TouchableOpacity
+                  style={[styles.checkStatusButton, styles.inlineHelpButton]}
+                  onPress={() => setShowTPSApplicationInfo(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Learn how to apply for TPS"
+                >
+                  <View style={styles.checkStatusContent}>
+                    <Ionicons name="document-text" size={20} color={Colors.primary} />
+                    <View style={styles.checkStatusText}>
+                      <Text style={styles.checkStatusTitle}>How to apply for TPS</Text>
+                      <Text style={styles.checkStatusSubtitle}>
+                        Steps to file Form I-821 with work authorization (Form I-765)
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={Colors.primary} />
+                  </View>
+                </TouchableOpacity>
+
                 <View style={styles.questionContainer}>
-                  <Text style={styles.questionTitle}>
-                    Which country is your TPS for?
-                  </Text>
+                  <View style={styles.questionHeader}>
+                    <Text style={styles.questionTitle}>
+                      Which country is your TPS for?
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => setShowTPSEligibilityInfo(true)}
+                      style={styles.infoButton}
+                      accessibilityRole="button"
+                      accessibilityLabel="TPS eligibility information"
+                    >
+                      <Ionicons name="information-circle" size={20} color={Colors.info} />
+                    </TouchableOpacity>
+                  </View>
                   <Controller
                     control={control}
                     name="tpsCountry"
@@ -256,7 +302,7 @@ export const SpecialStatusScreen: React.FC<SpecialStatusScreenProps> = ({
             <View style={styles.questionContainer}>
               <View style={styles.questionHeader}>
                 <Text style={styles.questionTitle}>
-                  Do you have humanitarian parole or advance parole?
+                  Do you have parole?
                 </Text>
                 <TouchableOpacity
                   onPress={() => setShowParoleInfo(true)}
@@ -294,62 +340,109 @@ export const SpecialStatusScreen: React.FC<SpecialStatusScreenProps> = ({
 
             {/* Conditional Fields for Parole */}
             {hasParole === 'yes' && (
-              <>
-                <View style={styles.questionContainer}>
-                  <Text style={styles.questionTitle}>
-                    What type of parole do you have?
-                  </Text>
-                  <Controller
-                    control={control}
-                    name="paroleType"
-                    rules={{
-                      required: 'Parole type is required',
-                    }}
-                    render={({ field: { onChange, value } }) => (
-                      <Input
-                        label="Parole Type"
-                        value={value}
-                        onChangeText={onChange}
-                        placeholder="e.g., Humanitarian parole, Advance parole, Medical parole"
-                        error={errors.paroleType?.message}
-                        containerStyle={styles.inputContainer}
-                        required
-                      />
-                    )}
-                  />
-                </View>
-
-                <View style={styles.questionContainer}>
+              <View style={styles.questionContainer}>
+                <View style={styles.questionHeader}>
                   <Text style={styles.questionTitle}>
                     When does your parole expire?
                   </Text>
-                  <Controller
-                    control={control}
-                    name="paroleExpirationDate"
-                    rules={{
-                      required: 'Parole expiration date is required',
-                    }}
-                    render={({ field: { onChange, value } }) => (
-                      <DateDropdown
-                        label="Parole Expiration Date"
-                        value={value}
-                        onDateChange={onChange}
-                        placeholder={{
-                          month: 'Month',
-                          day: 'Day', 
-                          year: 'Year'
-                        }}
-                        minimumDate={new Date()}
-                        error={errors.paroleExpirationDate?.message}
-                        containerStyle={styles.inputContainer}
-                        required
-                      />
-                    )}
-                  />
+                  <TouchableOpacity
+                    onPress={() => setShowParoleDocInfo(true)}
+                    style={styles.infoButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="View parole document sample"
+                  >
+                    <Ionicons name="help-circle" size={20} color={Colors.info} />
+                  </TouchableOpacity>
                 </View>
-              </>
+                <Controller
+                  control={control}
+                  name="paroleExpirationDate"
+                  rules={{
+                    required: 'Parole expiration date is required',
+                  }}
+                  render={({ field: { onChange, value } }) => (
+                    <DateDropdown
+                      label="Parole Expiration Date"
+                      value={value}
+                      onDateChange={onChange}
+                      placeholder={{
+                        month: 'Month',
+                        day: 'Day',
+                        year: 'Year'
+                      }}
+                      minimumDate={new Date()}
+                      error={errors.paroleExpirationDate?.message}
+                      containerStyle={styles.inputContainer}
+                      required
+                    />
+                  )}
+                />
+              </View>
             )}
 
+            {/* Visa Status */}
+            <View style={styles.questionContainer}>
+              <View style={styles.questionHeader}>
+                <Text style={styles.questionTitle}>
+                  Do you have a visa?
+                </Text>
+              </View>
+
+              <Controller
+                control={control}
+                name="hasVisa"
+                rules={{ required: 'Please select an option' }}
+                render={({ field: { onChange, value } }) => (
+                  <Dropdown
+                    placeholder="Select option"
+                    options={[
+                      { label: 'Yes', value: 'yes' },
+                      { label: 'No', value: 'no' },
+                    ]}
+                    value={value}
+                    onSelect={onChange}
+                    error={errors.hasVisa?.message}
+                    containerStyle={styles.inputContainer}
+                  />
+                )}
+              />
+
+              {errors.hasVisa && (
+                <Text style={styles.errorText}>{errors.hasVisa.message}</Text>
+              )}
+            </View>
+
+            {/* Conditional Fields for Visa */}
+            {hasVisa === 'yes' && (
+              <View style={styles.questionContainer}>
+                <Text style={styles.questionTitle}>
+                  When does your visa expire?
+                </Text>
+                <Controller
+                  control={control}
+                  name="visaExpirationDate"
+                  rules={{
+                    required: 'Visa expiration date is required',
+                  }}
+                  render={({ field: { onChange, value } }) => (
+                    <DateDropdown
+                      label="Visa Expiration Date"
+                      value={value}
+                      onDateChange={onChange}
+                      placeholder={{
+                        month: 'Month',
+                        day: 'Day',
+                        year: 'Year'
+                      }}
+                      minimumDate={new Date()}
+                      error={errors.visaExpirationDate?.message}
+                      containerStyle={styles.inputContainer}
+                      required
+                    />
+                  )}
+                />
+              </View>
+            )}
 
             {/* Other Immigration Status */}
             <View style={styles.questionContainer}>
@@ -435,7 +528,7 @@ export const SpecialStatusScreen: React.FC<SpecialStatusScreenProps> = ({
       </View>
 
       {/* Information Modals */}
-      
+
       {/* TPS Info Modal */}
       <Modal
         visible={showTPSInfo}
@@ -457,6 +550,68 @@ export const SpecialStatusScreen: React.FC<SpecialStatusScreenProps> = ({
             • Syria, Yemen, Somalia{'\n\n'}
             <Text style={styles.bold}>Why this matters for asylum:</Text>{'\n\n'}
             Having TPS can provide exceptions to the one-year filing deadline for asylum applications.
+          </Text>
+        </View>
+      </Modal>
+
+      {/* TPS Application Info Modal */}
+      <Modal
+        visible={showTPSApplicationInfo}
+        onClose={() => setShowTPSApplicationInfo(false)}
+        title="Applying for TPS"
+      >
+        <View style={styles.modalContent}>
+          <Text style={styles.modalText}>
+            If you're eligible for Temporary Protected Status, you still need to apply by filing Form I-821 along with an application for work authorization (Form I-765). Once USCIS approves your application, you should receive an official Approval Notice confirming your status. Keep that notice with your records since you'll need it to renew TPS, prove work authorization, or show immigration judges.
+          </Text>
+          {[ 
+            {
+              icon: 'download',
+              title: 'Download Form I-821',
+              subtitle: 'Temporary Protected Status application (official PDF)',
+              url: 'https://www.uscis.gov/sites/default/files/document/forms/i-821.pdf',
+            },
+            {
+              icon: 'open-outline',
+              title: 'Application for Work Authorization',
+              subtitle: 'Form I-765 instructions and filing options on USCIS.gov',
+              url: 'https://www.uscis.gov/i-765',
+            },
+            {
+              icon: 'document-text',
+              title: 'See an Approval Notice Example',
+              subtitle: 'Sample USCIS notice showing TPS approval details',
+              url: 'https://www.yasrebilaw.com/wp-content/uploads/2024/03/REDACTED27.pdf',
+            },
+          ].map((resource) => (
+            <TouchableOpacity
+              key={resource.url}
+              style={[styles.checkStatusButton, styles.modalLinkButton]}
+              onPress={() => handleOpenLink(resource.url)}
+              accessibilityRole="button"
+            >
+              <View style={styles.checkStatusContent}>
+                <Ionicons name={resource.icon as any} size={20} color={Colors.primary} />
+                <View style={styles.checkStatusText}>
+                  <Text style={styles.checkStatusTitle}>{resource.title}</Text>
+                  <Text style={styles.checkStatusSubtitle}>{resource.subtitle}</Text>
+                </View>
+                <Ionicons name="open-outline" size={16} color={Colors.primary} />
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </Modal>
+
+      {/* TPS Eligibility Info Modal */}
+      <Modal
+        visible={showTPSEligibilityInfo}
+        onClose={() => setShowTPSEligibilityInfo(false)}
+        title="TPS Eligibility"
+      >
+        <View style={styles.modalContent}>
+          <Text style={styles.modalText}>
+            If you're eligible for Temporary Protected Status, you still need to apply for it by filing an I-821, alongside an application for work authorization. If your application has been accepted, you should have received an Approval Notice.
           </Text>
         </View>
       </Modal>
@@ -483,6 +638,25 @@ export const SpecialStatusScreen: React.FC<SpecialStatusScreenProps> = ({
             <Text style={styles.bold}>Why this matters:</Text>{'\n\n'}
             Having parole can affect your asylum timeline and eligibility.
           </Text>
+        </View>
+      </Modal>
+
+      {/* Parole Document Sample Modal */}
+      <Modal
+        visible={showParoleDocInfo}
+        onClose={() => setShowParoleDocInfo(false)}
+        title="Parole Document Sample"
+        size="large"
+      >
+        <View style={styles.modalContent}>
+          <Text style={[styles.modalText, { marginBottom: 16 }]}>
+            Here's an example of what a parole document looks like. Look for the expiration date on your document:
+          </Text>
+          <Image
+            source={require('../../assets/Sample_Parole_Document_4_English.jpeg')}
+            style={styles.paroleDocImage}
+            resizeMode="contain"
+          />
         </View>
       </Modal>
 
@@ -601,6 +775,39 @@ const styles = StyleSheet.create({
   infoButton: {
     padding: 4,
   },
+  inlineHelpButton: {
+    marginTop: 12,
+  },
+  modalLinkButton: {
+    marginTop: 12,
+  },
+  checkStatusButton: {
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    borderRadius: 8,
+    backgroundColor: Colors.background,
+  },
+  checkStatusContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    gap: 12,
+  },
+  checkStatusText: {
+    flex: 1,
+  },
+  checkStatusTitle: {
+    ...Typography.body,
+    color: Colors.primary,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  checkStatusSubtitle: {
+    ...Typography.caption,
+    color: Colors.textSecondary,
+    lineHeight: 16,
+  },
   infoButtonText: {
     fontSize: 18,
   },
@@ -629,6 +836,13 @@ const styles = StyleSheet.create({
     ...Typography.body,
     color: Colors.textPrimary,
     lineHeight: 22,
+  },
+  paroleDocImage: {
+    width: '100%',
+    height: 320,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
   bold: {
     fontWeight: '600',

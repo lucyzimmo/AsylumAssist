@@ -7,18 +7,18 @@ import { MainNavigator } from './MainNavigator';
 const Stack = createStackNavigator<RootStackParamList>();
 
 export const RootNavigator: React.FC = () => {
-  // Start with authentication flow - users can skip to main app
+  // Start with main app - users can access all tabs before completing onboarding
   return (
     <Stack.Navigator
       screenOptions={{ headerShown: false }}
-      initialRouteName="AuthStack"
+      initialRouteName="MainStack"
     >
-      <Stack.Screen 
-        name="AuthStack" 
-        component={AuthNavigator} 
+      <Stack.Screen
+        name="AuthStack"
+        component={AuthNavigator}
       />
-      <Stack.Screen 
-        name="MainStack" 
+      <Stack.Screen
+        name="MainStack"
         component={MainNavigator}
         listeners={{
           focus: () => console.log('MainStack focused - should show dashboard'),

@@ -16,7 +16,7 @@
     "editNote": "Modifier Note",
     "editNoteDescription": "Modifier cet élément de chronologie",
     "addAllToCalendar": "Tout Ajouter au Calendrier",
-    "noTimelineData": "Aucune donnée de chronologie disponible. Veuillez compléter le questionnaire pour générer votre chronologie personnalisée.",
+    "noTimelineData": "Complétez le questionnaire pour voir vos prochaines échéances et votre chronologie personnalisée.",
     "completeQuestionnaire": "Compléter le Questionnaire"
   },
   "countdown": {

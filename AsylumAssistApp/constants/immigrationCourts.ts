@@ -13,8 +13,8 @@ export interface ImmigrationCourt {
 export const US_IMMIGRATION_COURTS: ImmigrationCourt[] = [
   // Alabama
   {
-    code: 'ATL-AL',
-    name: 'Atlanta Immigration Court - Alabama',
+    code: 'BIR',
+    name: 'Birmingham Immigration Court',
     city: 'Birmingham',
     state: 'AL',
     address: '1800 5th Ave N, Birmingham, AL 35203'
@@ -220,11 +220,18 @@ export const US_IMMIGRATION_COURTS: ImmigrationCourt[] = [
   
   // New York
   {
-    code: 'NYC',
-    name: 'New York City Immigration Court',
+    code: 'NYC-FP',
+    name: 'NYC Immigration Court - 26 Federal Plaza',
     city: 'New York',
     state: 'NY',
-    address: '26 Federal Plz, New York, NY 10278'
+    address: '26 Federal Plaza, New York, NY 10278'
+  },
+  {
+    code: 'NYC-BW',
+    name: 'NYC Immigration Court - 120 Broadway',
+    city: 'New York',
+    state: 'NY',
+    address: '120 Broadway, New York, NY 10271'
   },
   {
     code: 'BUF',
@@ -387,10 +394,99 @@ export const getAllStates = (): string[] => {
   return states.sort();
 };
 
+// Helper function to find cities with multiple courts
+const getCitiesWithMultipleCourts = (): { [key: string]: ImmigrationCourt[] } => {
+  const cityGroups: { [key: string]: ImmigrationCourt[] } = {};
+
+  US_IMMIGRATION_COURTS.forEach(court => {
+    // Skip special "Various" courts
+    if (court.city === 'Various') return;
+
+    const key = `${court.city}, ${court.state}`;
+    if (!cityGroups[key]) {
+      cityGroups[key] = [];
+    }
+    cityGroups[key].push(court);
+  });
+
+  // Return only cities with more than one court
+  const multipleCourts: { [key: string]: ImmigrationCourt[] } = {};
+  Object.entries(cityGroups).forEach(([key, courts]) => {
+    if (courts.length > 1) {
+      multipleCourts[key] = courts;
+    }
+  });
+
+  return multipleCourts;
+};
+
 export const getCourtOptions = () => {
-  return US_IMMIGRATION_COURTS.map(court => ({
+  const citiesWithMultiple = getCitiesWithMultipleCourts();
+  const cityKeys = Object.keys(citiesWithMultiple);
+
+  // Get all court codes that belong to cities with multiple locations
+  const multiLocationCodes = new Set(
+    Object.values(citiesWithMultiple).flat().map(court => court.code)
+  );
+
+  // Add single-location courts
+  const courtsWithoutDuplicates = US_IMMIGRATION_COURTS.filter(
+    court => !multiLocationCodes.has(court.code)
+  );
+
+  const options = courtsWithoutDuplicates.map(court => ({
     label: `${court.name} (${court.city}, ${court.state})`,
     value: court.code,
     searchText: `${court.name} ${court.city} ${court.state}`
   }));
+
+  // Add consolidated options for cities with multiple courts
+  cityKeys.forEach(cityKey => {
+    const [city, state] = cityKey.split(', ');
+    options.push({
+      label: `${city} Immigration Court (${city}, ${state})`,
+      value: `MULTI_${city.toUpperCase().replace(/\s+/g, '_')}_${state}`,
+      searchText: `${city} Immigration Court ${city} ${state}`
+    });
+  });
+
+  // ALSO add individual court options for multi-location cities
+  // This ensures they show up properly when selected
+  Object.values(citiesWithMultiple).flat().forEach(court => {
+    options.push({
+      label: court.name,
+      value: court.code,
+      searchText: `${court.name} ${court.city} ${court.state}`
+    });
+  });
+
+  // Sort alphabetically by label
+  return options.sort((a, b) => a.label.localeCompare(b.label));
+};
+
+export const getCourtLocationOptions = (cityStateKey: string) => {
+  const citiesWithMultiple = getCitiesWithMultipleCourts();
+  const courts = citiesWithMultiple[cityStateKey];
+
+  if (!courts) return [];
+
+  return courts.map(court => ({
+    label: court.name,
+    value: court.code,
+    address: court.address
+  }));
+};
+
+export const getCityKeyFromMultiCode = (multiCode: string): string | null => {
+  // Extract city and state from MULTI_NEW_YORK_NY format
+  const match = multiCode.match(/^MULTI_(.+)_([A-Z]{2})$/);
+  if (!match) return null;
+
+  const city = match[1].replace(/_/g, ' ').toLowerCase()
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+  const state = match[2];
+
+  return `${city}, ${state}`;
 };

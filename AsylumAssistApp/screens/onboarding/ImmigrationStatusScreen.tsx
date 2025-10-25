@@ -22,10 +22,10 @@ import { Modal } from '../../components/ui/Modal';
 import { DateDropdown } from '../../components/forms/DateDropdown';
 import { Dropdown } from '../../components/ui/Dropdown';
 import { AuthStackParamList } from '../../types/navigation';
-import { getCourtOptions } from '../../constants/immigrationCourts';
+import { getCourtOptions, getCourtLocationOptions, getCityKeyFromMultiCode } from '../../constants/immigrationCourts';
 
 interface ImmigrationStatusFormData {
-  hasCase: 'yes' | 'no' | '';
+  hasCase: 'yes' | 'no' | 'removed' | 'closed' | '';
   nextHearingDate?: Date | null;
   assignedCourt?: string;
 }
@@ -39,6 +39,10 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
   const [showEOIRInfo, setShowEOIRInfo] = useState(false);
   const [showCourtHearingInfo, setShowCourtHearingInfo] = useState(false);
   const [showAssignedCourtInfo, setShowAssignedCourtInfo] = useState(false);
+  const [showChangeVenueInfo, setShowChangeVenueInfo] = useState(false);
+  const [showCourtLocationModal, setShowCourtLocationModal] = useState(false);
+  const [selectedCityKey, setSelectedCityKey] = useState<string | null>(null);
+  const [courtOnChange, setCourtOnChange] = useState<((value: string) => void) | null>(null);
 
   const {
     control,
@@ -58,6 +62,42 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
   const hasCase = watch('hasCase');
   const nextHearingDate = watch('nextHearingDate');
   const assignedCourt = watch('assignedCourt');
+
+  const handleCourtSelection = (value: string, onChange: (value: string) => void) => {
+    console.log('Court selected:', value);
+
+    // Check if this is a multi-location city
+    if (value.startsWith('MULTI_')) {
+      const cityKey = getCityKeyFromMultiCode(value);
+      console.log('Multi-location city selected:', cityKey);
+      if (cityKey) {
+        setSelectedCityKey(cityKey);
+        setCourtOnChange(() => onChange);
+        setShowCourtLocationModal(true);
+      }
+    } else {
+      onChange(value);
+    }
+  };
+
+  const handleCourtLocationSelection = (courtCode: string) => {
+    console.log('Court location selected:', courtCode);
+    if (courtOnChange) {
+      courtOnChange(courtCode);
+    }
+    setShowCourtLocationModal(false);
+    setSelectedCityKey(null);
+  };
+
+  // Debug: Log when modal opens
+  useEffect(() => {
+    if (showCourtLocationModal && selectedCityKey) {
+      console.log('Modal opened for city:', selectedCityKey);
+      const locations = getCourtLocationOptions(selectedCityKey);
+      console.log('Available locations:', locations);
+      console.log('Number of locations:', locations.length);
+    }
+  }, [showCourtLocationModal, selectedCityKey]);
 
 
   // Trigger validation when hasCase changes
@@ -89,6 +129,7 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
   const handleGoBack = () => {
     navigation.goBack();
   };
+
 
   const handleEOIRLink = async () => {
     try {
@@ -145,6 +186,26 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
             </Text>
           </View>
 
+          {/* EOIR Case Status Link - Always Visible at Top */}
+          <View style={styles.alertContainer}>
+            <TouchableOpacity
+              style={styles.checkStatusButton}
+              onPress={handleEOIRLink}
+              accessibilityRole="button"
+              accessibilityLabel="Check your EOIR case status online"
+            >
+              <View style={styles.checkStatusContent}>
+                <Ionicons name="search-outline" size={20} color={Colors.primary} />
+                <View style={styles.checkStatusText}>
+                  <Text style={styles.checkStatusTitle}>Check your case status online</Text>
+                  <Text style={styles.checkStatusSubtitle}>
+                    Find your court location, next hearing date, and case status at the EOIR website
+                  </Text>
+                </View>
+                <Ionicons name="open-outline" size={16} color={Colors.primary} />
+              </View>
+            </TouchableOpacity>
+          </View>
 
           {/* Form */}
           <View style={styles.form}>
@@ -172,7 +233,9 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
                   <Dropdown
                     placeholder="Select option"
                     options={[
-                      { label: 'Yes', value: 'yes' },
+                      { label: 'Yes, I have an upcoming hearing', value: 'yes' },
+                      { label: 'The court ordered me REMOVED', value: 'removed' },
+                      { label: 'The court CLOSED my case', value: 'closed' },
                       { label: 'No', value: 'no' },
                     ]}
                     value={value}
@@ -208,24 +271,21 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
                   <Controller
                     control={control}
                     name="nextHearingDate"
-                    rules={{
-                      required: hasCase === 'yes' ? 'Next hearing date is required' : false,
-                    }}
                     render={({ field: { onChange, value } }) => (
                       <DateDropdown
-                        label="Next Hearing Date"
+                        label="Next Hearing Date (Optional)"
                         value={value || undefined}
                         onDateChange={onChange}
                         placeholder={{
                           month: 'Month',
-                          day: 'Day', 
+                          day: 'Day',
                           year: 'Year'
                         }}
                         minimumDate={new Date()}
                         yearRange={{ start: 2024, end: 2030 }}
                         error={errors.nextHearingDate?.message}
                         containerStyle={styles.inputContainer}
-                        required
+                        required={false}
                       />
                     )}
                   />
@@ -248,21 +308,55 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
                   <Controller
                     control={control}
                     name="assignedCourt"
-                    rules={{
-                      required: hasCase === 'yes' ? 'Assigned court is required' : false,
-                    }}
                     render={({ field: { onChange, value } }) => (
-                                              <Dropdown
-                          label="Court Name"
-                          value={value || ''}
-                          onSelect={onChange}
-                          options={getCourtOptions()}
-                          placeholder="Select your assigned immigration court"
-                          error={errors.assignedCourt?.message}
-                          containerStyle={styles.inputContainer}
-                        />
+                      <Dropdown
+                        label="Court Name (Optional)"
+                        value={value || ''}
+                        onSelect={(selectedValue) => handleCourtSelection(selectedValue, onChange)}
+                        options={getCourtOptions()}
+                        placeholder="Select your assigned immigration court"
+                        error={errors.assignedCourt?.message}
+                        containerStyle={styles.inputContainer}
+                      />
                     )}
                   />
+
+                  {/* Change of Venue and Judge Data Information */}
+                  <View style={styles.linkButtonsContainer}>
+                    <TouchableOpacity
+                      style={[styles.checkStatusButton, styles.infoLinkButton]}
+                      onPress={() => setShowChangeVenueInfo(true)}
+                      accessibilityRole="button"
+                    >
+                      <View style={styles.checkStatusContent}>
+                        <Ionicons name="swap-horizontal" size={20} color={Colors.primary} />
+                        <View style={styles.checkStatusText}>
+                          <Text style={styles.checkStatusTitle}>Need to change your court location?</Text>
+                          <Text style={styles.checkStatusSubtitle}>
+                            Learn about filing a Motion to Change Venue
+                          </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={16} color={Colors.primary} />
+                      </View>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.checkStatusButton, styles.infoLinkButton]}
+                      onPress={() => Linking.openURL('https://tracreports.org/immigration/reports/judgereports/')}
+                      accessibilityRole="button"
+                    >
+                      <View style={styles.checkStatusContent}>
+                        <Ionicons name="stats-chart" size={20} color={Colors.primary} />
+                        <View style={styles.checkStatusText}>
+                          <Text style={styles.checkStatusTitle}>Check immigration judge data</Text>
+                          <Text style={styles.checkStatusSubtitle}>
+                            View asylum grant rates and statistics by court and judge
+                          </Text>
+                        </View>
+                        <Ionicons name="open-outline" size={16} color={Colors.primary} />
+                      </View>
+                    </TouchableOpacity>
+                  </View>
                 </View>
 
                 {/* Critical Warning for Court Cases */}
@@ -276,27 +370,42 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
               </>
             )}
 
-            {/* Information for Non-Court Cases */}
-            {hasCase === 'no' && (
+            {/* Removal Order Information */}
+            {hasCase === 'removed' && (
               <View style={styles.alertContainer}>
-                <Alert
-                  variant="info"
-                  title="No Court Proceedings"
-                  message="You are not currently in Immigration Court proceedings. This means you can file for asylum through the affirmative process with USCIS if you haven't already."
-                />
+                <View style={styles.urgentAlertBox}>
+                  <View style={styles.urgentAlertHeader}>
+                    <Ionicons name="warning" size={24} color="#F57C00" />
+                    <Text style={styles.urgentAlertTitle}>URGENT: Removal Order</Text>
+                  </View>
+                  <Text style={styles.urgentAlertMessage}>
+                    If the immigration judge has ordered you removed (deported), contact an attorney and file for appeal immediately. You have 30 days to appeal this decision.
+                  </Text>
+
+                  <TouchableOpacity
+                    style={styles.urgentActionButton}
+                    onPress={() => Linking.openURL('https://www.justice.gov/eoir/file/eoir26/dl')}
+                    accessibilityRole="button"
+                  >
+                    <View style={styles.urgentActionContent}>
+                      <Ionicons name="document-text" size={20} color={Colors.white} />
+                      <Text style={styles.urgentActionText}>File Notice of Appeal (Form EOIR-26)</Text>
+                      <Ionicons name="open-outline" size={16} color={Colors.white} />
+                    </View>
+                  </TouchableOpacity>
+                </View>
 
                 <TouchableOpacity
-                  style={styles.checkStatusButton}
-                  onPress={handleEOIRLink}
+                  style={[styles.checkStatusButton, styles.secondaryLinkButton]}
+                  onPress={() => Linking.openURL('https://www.justice.gov/eoir/page/file/1480776/dl')}
                   accessibilityRole="button"
-                  accessibilityLabel="Check your EOIR case status online"
                 >
                   <View style={styles.checkStatusContent}>
-                    <Ionicons name="search-outline" size={20} color={Colors.primary} />
+                    <Ionicons name="refresh" size={20} color={Colors.primary} />
                     <View style={styles.checkStatusText}>
-                      <Text style={styles.checkStatusTitle}>Not sure? Check your case status</Text>
+                      <Text style={styles.checkStatusTitle}>Motion to Reopen (if you missed hearing)</Text>
                       <Text style={styles.checkStatusSubtitle}>
-                        If you have an A-number, verify your status at the EOIR website
+                        File within 180 days for exceptional circumstances
                       </Text>
                     </View>
                     <Ionicons name="open-outline" size={16} color={Colors.primary} />
@@ -305,26 +414,25 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
               </View>
             )}
 
-            {/* "Not sure" option - always show this helpful message */}
-            {hasCase === '' && (
+            {/* Case Closed Information */}
+            {hasCase === 'closed' && (
               <View style={styles.alertContainer}>
-                <TouchableOpacity
-                  style={styles.checkStatusButton}
-                  onPress={handleEOIRLink}
-                  accessibilityRole="button"
-                  accessibilityLabel="Check your EOIR case status online"
-                >
-                  <View style={styles.checkStatusContent}>
-                    <Ionicons name="search-outline" size={20} color={Colors.primary} />
-                    <View style={styles.checkStatusText}>
-                      <Text style={styles.checkStatusTitle}>Not sure? Check your case status</Text>
-                      <Text style={styles.checkStatusSubtitle}>
-                        If you have an A-number, verify your status at the EOIR website
-                      </Text>
-                    </View>
-                    <Ionicons name="open-outline" size={16} color={Colors.primary} />
-                  </View>
-                </TouchableOpacity>
+                <Alert
+                  variant="success"
+                  title="Case Closed"
+                  message="Your case is not currently in immigration court proceedings. This means you are not currently in removal proceedings. You may be able to file for asylum through the affirmative process with USCIS if eligible."
+                />
+              </View>
+            )}
+
+            {/* Information for Non-Court Cases */}
+            {hasCase === 'no' && (
+              <View style={styles.alertContainer}>
+                <Alert
+                  variant="info"
+                  title="No Court Proceedings"
+                  message="You are not currently in Immigration Court proceedings. This means you can file for asylum through the affirmative process with USCIS if you haven't already."
+                />
               </View>
             )}
           </View>
@@ -336,7 +444,7 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
         <Button
           title="Continue"
           onPress={handleSubmit(handleContinue)}
-          disabled={!isValid || (hasCase === 'yes' && (!nextHearingDate || !assignedCourt))}
+          disabled={!isValid}
           style={styles.continueButton}
         />
       </View>
@@ -434,6 +542,99 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
             If you missed a hearing, you may be able to file a Motion to Reopen or Motion to Reconsider within 30 days. Contact an attorney immediately as this is time-sensitive.
           </Text>
         </View>
+      </Modal>
+
+      {/* Change of Venue Info Modal */}
+      <Modal
+        visible={showChangeVenueInfo}
+        onClose={() => setShowChangeVenueInfo(false)}
+        title="Motion to Change Venue"
+      >
+        <View style={styles.modalContent}>
+          <Text style={styles.modalText}>
+            <Text style={styles.bold}>Have you been assigned to an immigration court far away from you?</Text>{'\n\n'}
+            You can apply to move your case to a different court location by filing a Motion to Change Venue.{'\n\n'}
+            <Text style={styles.bold}>Common reasons for changing venue:</Text>{'\n\n'}
+            • You moved to a different city or state{'\n'}
+            • Medical hardship or health issues{'\n'}
+            • Family circumstances{'\n'}
+            • Work or employment relocation{'\n'}
+            • Financial hardship for travel{'\n\n'}
+            <Text style={styles.bold}>How to file:</Text>{'\n\n'}
+            You must file a Motion to Change Venue with your current immigration court. The motion should explain your reasons and provide supporting documentation.{'\n\n'}
+            <Text style={styles.bold}>Important note:</Text>{'\n\n'}
+            Some immigration courts and judges are more sympathetic to asylum seekers than others. Before requesting a change, you may want to check asylum grant rates for different courts and judges.
+          </Text>
+
+          <TouchableOpacity
+            style={styles.linkButton}
+            onPress={() => Linking.openURL('https://www.justice.gov/eoir/page/file/1480756/dl')}
+            accessibilityRole="button"
+          >
+            <Ionicons name="document-text" size={20} color={Colors.primary} style={styles.linkIcon} />
+            <Text style={styles.linkText}>Download Motion to Change Venue Form</Text>
+            <Ionicons name="open-outline" size={16} color={Colors.primary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.linkButton, { marginTop: 8 }]}
+            onPress={() => Linking.openURL('https://tracreports.org/immigration/reports/judgereports/')}
+            accessibilityRole="button"
+          >
+            <Ionicons name="stats-chart" size={20} color={Colors.primary} style={styles.linkIcon} />
+            <Text style={styles.linkText}>View Immigration Judge Statistics</Text>
+            <Ionicons name="open-outline" size={16} color={Colors.primary} />
+          </TouchableOpacity>
+        </View>
+      </Modal>
+
+      {/* Court Location Selection Modal (for cities with multiple courts) */}
+      <Modal
+        visible={showCourtLocationModal}
+        onClose={() => {
+          setShowCourtLocationModal(false);
+          setSelectedCityKey(null);
+        }}
+        title="Select Court Location"
+        size="large"
+      >
+        <>
+          {selectedCityKey ? (
+            <>
+              <Text style={[styles.modalText, { marginBottom: 16 }]}>
+                <Text style={styles.bold}>{selectedCityKey} has multiple immigration court locations.</Text>{'\n\n'}
+                Please select which location your case is assigned to:
+              </Text>
+
+              {getCourtLocationOptions(selectedCityKey).map((court) => (
+                <TouchableOpacity
+                  key={court.value}
+                  style={styles.nycCourtOption}
+                  onPress={() => handleCourtLocationSelection(court.value)}
+                  accessibilityRole="button"
+                >
+                  <View style={styles.nycCourtContent}>
+                    <Ionicons name="business" size={24} color={Colors.primary} />
+                    <View style={styles.nycCourtText}>
+                      <Text style={styles.nycCourtTitle}>{court.label}</Text>
+                      <Text style={styles.nycCourtAddress}>{court.address}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={20} color={Colors.primary} />
+                  </View>
+                </TouchableOpacity>
+              ))}
+
+              <View style={styles.instructionBox}>
+                <Text style={styles.instructionTitle}>Not sure which location?</Text>
+                <Text style={styles.instructionText}>
+                  Check your Notice to Appear (NTA) or court documents for the specific address.
+                </Text>
+              </View>
+            </>
+          ) : (
+            <Text style={styles.modalText}>Loading court locations...</Text>
+          )}
+        </>
       </Modal>
     </SafeAreaView>
   );
@@ -638,6 +839,93 @@ const styles = StyleSheet.create({
     ...Typography.caption,
     color: Colors.textSecondary,
     lineHeight: 16,
+  },
+
+  // New Button Styles
+  linkButtonsContainer: {
+    marginTop: 12,
+    gap: 8,
+  },
+  secondaryLinkButton: {
+    marginTop: 8,
+  },
+  infoLinkButton: {
+    backgroundColor: Colors.surface,
+    marginTop: 8,
+  },
+
+  // Urgent Alert Box Styles
+  urgentAlertBox: {
+    backgroundColor: '#FFF8E1', // Soft amber/yellow background
+    borderRadius: 8,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#FFB74D', // Soft orange border
+  },
+  urgentAlertHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  urgentAlertTitle: {
+    ...Typography.body,
+    fontSize: 18,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    marginLeft: 8,
+  },
+  urgentAlertMessage: {
+    ...Typography.body,
+    color: Colors.textPrimary,
+    lineHeight: 22,
+    marginBottom: 16,
+  },
+  urgentActionButton: {
+    backgroundColor: Colors.primary, // Use primary green instead of red
+    borderRadius: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+  },
+  urgentActionContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  urgentActionText: {
+    ...Typography.body,
+    color: Colors.white,
+    fontWeight: '600',
+    marginHorizontal: 8,
+    flex: 1,
+    textAlign: 'center',
+  },
+
+  // NYC Court Selection Styles
+  nycCourtOption: {
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 8,
+    marginTop: 12,
+    backgroundColor: Colors.surface,
+  },
+  nycCourtContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+  },
+  nycCourtText: {
+    flex: 1,
+    marginHorizontal: 12,
+  },
+  nycCourtTitle: {
+    ...Typography.body,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+    marginBottom: 4,
+  },
+  nycCourtAddress: {
+    ...Typography.caption,
+    color: Colors.textSecondary,
   },
 });
 

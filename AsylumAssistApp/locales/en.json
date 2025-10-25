@@ -16,7 +16,7 @@
     "editNote": "Edit Note",
     "editNoteDescription": "Edit this timeline item",
     "addAllToCalendar": "Add All to Calendar",
-    "noTimelineData": "No timeline data available. Please complete the questionnaire to generate your personalized timeline.",
+    "noTimelineData": "Complete the questionnaire to see your next deadlines and personalized timeline.",
     "completeQuestionnaire": "Complete Questionnaire"
   },
   "countdown": {

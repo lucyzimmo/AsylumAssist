@@ -43,8 +43,9 @@ interface UserOnboardingData {
   tpsCountry?: string;
   tpsExpirationDate?: string;
   hasParole?: 'yes' | 'no';
-  paroleType?: string;
   paroleExpirationDate?: string;
+  hasVisa?: 'yes' | 'no';
+  visaExpirationDate?: string;
   hasOtherStatus?: 'yes' | 'no';
   otherStatusDescription?: string;
 }
@@ -472,21 +473,70 @@ export const DashboardScreen: React.FC<HomeStackScreenProps<'Dashboard'>> = () =
     }
 
     // 2. Filing Deadlines
-    if (data.entryDate) {
+    if (data.entryDate && data.hasFiledI589 !== 'yes') {
       const entryDate = new Date(data.entryDate);
-      const oneYearDeadline = new Date(entryDate);
-      oneYearDeadline.setFullYear(oneYearDeadline.getFullYear() + 1);
-      
-      const isLateFiling = today > oneYearDeadline;
-      
-      if (!isLateFiling && data.hasFiledI589 !== 'yes') {
+      const oneYearFromEntry = new Date(entryDate);
+      oneYearFromEntry.setFullYear(oneYearFromEntry.getFullYear() + 1);
+
+      // Calculate the latest deadline: find the latest expiration date among TPS, Parole, and Visa
+      let latestStatusExpiration: Date | null = null;
+      let statusType: string = '';
+
+      // Check TPS expiration
+      if (data.hasTPS === 'yes' && data.tpsExpirationDate) {
+        const tpsExpiry = new Date(data.tpsExpirationDate);
+        if (!latestStatusExpiration || tpsExpiry > latestStatusExpiration) {
+          latestStatusExpiration = tpsExpiry;
+          statusType = 'TPS';
+        }
+      }
+
+      // Check Parole expiration
+      if (data.hasParole === 'yes' && data.paroleExpirationDate) {
+        const paroleExpiry = new Date(data.paroleExpirationDate);
+        if (!latestStatusExpiration || paroleExpiry > latestStatusExpiration) {
+          latestStatusExpiration = paroleExpiry;
+          statusType = 'Parole';
+        }
+      }
+
+      // Check Visa expiration
+      if (data.hasVisa === 'yes' && data.visaExpirationDate) {
+        const visaExpiry = new Date(data.visaExpirationDate);
+        if (!latestStatusExpiration || visaExpiry > latestStatusExpiration) {
+          latestStatusExpiration = visaExpiry;
+          statusType = 'Visa';
+        }
+      }
+
+      // Calculate final deadline: either 1 year from entry OR 3 months after latest status expiration, whichever is later
+      let finalDeadline = oneYearFromEntry;
+      let deadlineReason = 'one year after entry to the U.S.';
+
+      if (latestStatusExpiration) {
+        const threeMonthsAfterStatus = new Date(latestStatusExpiration);
+        threeMonthsAfterStatus.setMonth(threeMonthsAfterStatus.getMonth() + 3);
+
+        if (threeMonthsAfterStatus > oneYearFromEntry) {
+          finalDeadline = threeMonthsAfterStatus;
+          deadlineReason = `3 months after ${statusType} expiration`;
+        }
+      }
+
+      const isLateFiling = today > finalDeadline;
+
+      if (!isLateFiling) {
+        const descriptionText = latestStatusExpiration
+          ? `File your asylum application by ${finalDeadline.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })} (${deadlineReason}). Your ${statusType} provides an exception to the standard one-year deadline.`
+          : t('timeline.items.i589Deadline.description');
+
         items.push({
-          id: 'one-year-deadline',
+          id: 'asylum-filing-deadline',
           type: 'filing-deadline',
           category: 'Filing Deadlines',
           title: t('timeline.items.i589Deadline.title'),
-          description: t('timeline.items.i589Deadline.description'),
-          date: oneYearDeadline.toISOString(),
+          description: descriptionText,
+          date: finalDeadline.toISOString(),
           priority: 'critical',
           isEditable: true,
           subItems: [
@@ -508,7 +558,7 @@ export const DashboardScreen: React.FC<HomeStackScreenProps<'Dashboard'>> = () =
           ]
         });
       } else if (isLateFiling) {
-        const hasException = data.hasTPS === 'yes' || data.hasParole === 'yes';
+        const hasException = data.hasTPS === 'yes' || data.hasParole === 'yes' || data.hasVisa === 'yes';
         items.push({
           id: 'late-filing-options',
           type: 'filing-deadline',
@@ -575,36 +625,7 @@ export const DashboardScreen: React.FC<HomeStackScreenProps<'Dashboard'>> = () =
       }
     }
 
-    // 4. Special Status Deadlines
-    if (data.hasTPS === 'yes' && data.tpsExpirationDate) {
-      const tpsExpiry = new Date(data.tpsExpirationDate);
-      items.push({
-        id: 'tps-expiration',
-        type: 'filing-deadline',
-        category: 'Filing Deadlines',
-        title: t('timeline.items.tpsExpiration.title'),
-        description: t('timeline.items.tpsExpiration.description'),
-        date: tpsExpiry.toISOString(),
-        priority: 'important',
-        isEditable: true
-      });
-    }
-
-    if (data.hasParole === 'yes' && data.paroleExpirationDate) {
-      const paroleExpiry = new Date(data.paroleExpirationDate);
-      items.push({
-        id: 'parole-expiration',
-        type: 'filing-deadline',
-        category: 'Filing Deadlines',
-        title: t('timeline.items.paroleExpiration.title'),
-        description: t('timeline.items.paroleExpiration.description'),
-        date: paroleExpiry.toISOString(),
-        priority: 'important',
-        isEditable: true
-      });
-    }
-
-    // 5. Supportive Notes
+    // 4. Supportive Notes
     if (!data.entryDate) {
       items.push({
         id: 'find-entry-date',
@@ -1023,8 +1044,8 @@ export const DashboardScreen: React.FC<HomeStackScreenProps<'Dashboard'>> = () =
           onPress: async () => {
             try {
               await AuthService.signOut();
-              // Navigate back to auth stack
-              navigation.getParent()?.navigate('AuthStack');
+              // Navigate back to auth landing screen
+              navigation.getParent()?.navigate('AuthStack', { screen: 'AuthLanding' });
             } catch (error) {
               console.error('Logout error:', error);
               Alert.alert('Error', 'Failed to logout. Please try again.');

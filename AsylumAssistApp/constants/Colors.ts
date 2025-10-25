@@ -9,10 +9,10 @@ export const Colors = {
   secondaryLight: '#4E8B67', // Lighter forest green
   secondaryDark: '#1A4F32',  // Darker forest green
   
-  // Status Colors (Government Standard)
+  // Status Colors (Softer, Less Harsh)
   success: '#4CAF50',
   warning: '#FF9800',
-  error: '#F44336',
+  error: '#F57C00', // Softer orange instead of harsh red
   info: '#2196F3',
   
   // Neutral Colors (Accessibility Focused)
@@ -27,8 +27,8 @@ export const Colors = {
   textSecondary: '#666666',  // Medium gray for secondary text
   textDisabled: '#999999',   // Light gray for disabled text
   
-  // Government App Standard Colors
-  errorLight: '#FFEBEE',
+  // Government App Standard Colors (Softer backgrounds)
+  errorLight: '#FFF8E1', // Soft amber/yellow instead of pink
   successLight: '#E8F5E8',
   warningLight: '#FFF3E0',
   infoLight: '#E3F2FD',

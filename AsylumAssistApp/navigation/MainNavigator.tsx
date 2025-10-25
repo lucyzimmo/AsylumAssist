@@ -371,6 +371,7 @@ const ResourcesStackNavigator: React.FC = () => {
         }}
       />
       
+      
       <ResourcesStack.Screen
         name="LegalAid"
         component={PlaceholderScreen}

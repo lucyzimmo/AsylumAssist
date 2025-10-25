@@ -8,6 +8,7 @@ import {
   Dimensions,
   SafeAreaView,
   StatusBar,
+  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/Colors';
@@ -62,13 +63,13 @@ export const Modal: React.FC<ModalProps> = ({
   const getModalHeight = () => {
     switch (size) {
       case 'small':
-        return height * 0.4;
+        return height * 0.5;
       case 'medium':
-        return height * 0.6;
+        return height * 0.7;
       case 'large':
-        return height * 0.8;
+        return height * 0.9;
       default:
-        return height * 0.6;
+        return height * 0.7;
     }
   };
 
@@ -124,9 +125,13 @@ export const Modal: React.FC<ModalProps> = ({
             )}
 
             {/* Content */}
-            <View style={styles.content}>
+            <ScrollView
+              style={styles.content}
+              showsVerticalScrollIndicator={true}
+              bounces={false}
+            >
               {children}
-            </View>
+            </ScrollView>
 
             {/* Actions */}
             {allActions.length > 0 && (
@@ -199,7 +204,7 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   content: {
-    flex: 1,
+    flexGrow: 1,
     padding: 20,
   },
   actions: {

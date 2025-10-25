@@ -5,124 +5,29 @@ export interface TPSCountry {
   code: string;
   name: string;
   expirationDate: string; // ISO date string
-  designationDate: string;
+  lastUpdated: string;
   description: string;
 }
 
-// Temporary policy: treat all TPS expirations as 3 months from "now"
-const THREE_MONTHS_FROM_NOW = (() => {
-  const date = new Date();
-  date.setMonth(date.getMonth() + 3);
-  return date.toISOString().slice(0, 10); // YYYY-MM-DD
-})();
-
 export const TPS_COUNTRIES: TPSCountry[] = [
-  {
-    code: 'AF',
-    name: 'Afghanistan',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '2022-03-16',
-    description: 'Ongoing armed conflict and extraordinary conditions'
-  },
-  {
-    code: 'CM',
-    name: 'Cameroon',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '2022-04-07',
-    description: 'Ongoing armed conflict and extraordinary conditions'
-  },
-  {
-    code: 'ET',
-    name: 'Ethiopia',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '2022-10-12',
-    description: 'Ongoing armed conflict and extraordinary conditions'
-  },
-  {
-    code: 'SV',
-    name: 'El Salvador',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '2001-03-09',
-    description: 'Environmental disaster and extraordinary conditions'
-  },
-  {
-    code: 'HT',
-    name: 'Haiti',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '2021-08-03',
-    description: 'Environmental disaster and extraordinary conditions'
-  },
-  {
-    code: 'HN',
-    name: 'Honduras',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '1999-01-05',
-    description: 'Environmental disaster and extraordinary conditions'
-  },
-  {
-    code: 'MM',
-    name: 'Myanmar (Burma)',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '2022-03-25',
-    description: 'Ongoing armed conflict and extraordinary conditions'
-  },
-  {
-    code: 'NP',
-    name: 'Nepal',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '2015-06-24',
-    description: 'Environmental disaster and extraordinary conditions'
-  },
-  {
-    code: 'NI',
-    name: 'Nicaragua',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '1999-01-05',
-    description: 'Environmental disaster and extraordinary conditions'
-  },
-  {
-    code: 'SO',
-    name: 'Somalia',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '2012-09-17',
-    description: 'Ongoing armed conflict and extraordinary conditions'
-  },
-  {
-    code: 'SS',
-    name: 'South Sudan',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '2011-11-02',
-    description: 'Ongoing armed conflict and extraordinary conditions'
-  },
-  {
-    code: 'SD',
-    name: 'Sudan',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '1997-11-04',
-    description: 'Ongoing armed conflict and extraordinary conditions'
-  },
-  {
-    code: 'SY',
-    name: 'Syria',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '2012-03-29',
-    description: 'Ongoing armed conflict and extraordinary conditions'
-  },
-  {
-    code: 'VE',
-    name: 'Venezuela',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '2021-03-09',
-    description: 'Extraordinary and temporary conditions'
-  },
-  {
-    code: 'YE',
-    name: 'Yemen',
-    expirationDate: THREE_MONTHS_FROM_NOW,
-    designationDate: '2015-09-03',
-    description: 'Ongoing armed conflict and extraordinary conditions'
-  }
+  { code: 'VE', name: 'Venezuela', expirationDate: '2025-05-19', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'AF', name: 'Afghanistan', expirationDate: '2025-07-22', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'CM', name: 'Cameroon', expirationDate: '2025-08-05', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'NP', name: 'Nepal', expirationDate: '2025-08-20', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'HN', name: 'Honduras', expirationDate: '2025-09-08', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'NI', name: 'Nicaragua', expirationDate: '2025-09-08', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'SY', name: 'Syria', expirationDate: '2025-11-08', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'SS', name: 'South Sudan', expirationDate: '2025-11-21', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'MM', name: 'Burma (Myanmar)', expirationDate: '2025-11-03', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'ET', name: 'Ethiopia', expirationDate: '2025-11-25', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'HT', name: 'Haiti', expirationDate: '2025-12-12', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'YE', name: 'Yemen', expirationDate: '2026-02-03', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'SO', name: 'Somalia', expirationDate: '2026-03-03', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'SV', name: 'El Salvador', expirationDate: '2026-03-17', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'SD', name: 'Sudan', expirationDate: '2026-09-09', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' },
+  { code: 'UA', name: 'Ukraine', expirationDate: '2026-10-19', lastUpdated: '2025-10-25', description: 'Ongoing armed conflict and extraordinary conditions' }
 ];
+
 
 export const getTPSCountryOptions = () => {
   return TPS_COUNTRIES.map(country => ({

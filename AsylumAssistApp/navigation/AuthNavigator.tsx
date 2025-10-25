@@ -214,6 +214,7 @@ export const AuthNavigator: React.FC = () => {
           component={OnboardingCompleteScreen}
         />
       </Stack.Group>
+
     </Stack.Navigator>
   );
 };
