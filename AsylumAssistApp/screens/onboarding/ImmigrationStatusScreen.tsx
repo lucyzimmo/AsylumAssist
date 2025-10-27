@@ -601,6 +601,7 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
         <>
           {selectedCityKey ? (
             <>
+            
               <Text style={[styles.modalText, { marginBottom: 16 }]}>
                 <Text style={styles.bold}>{selectedCityKey} has multiple immigration court locations.</Text>{'\n\n'}
                 Please select which location your case is assigned to:
@@ -609,7 +610,7 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
               {getCourtLocationOptions(selectedCityKey).map((court) => (
                 <TouchableOpacity
                   key={court.value}
-                  style={styles.nycCourtOption}
+                  style={[styles.nycCourtOption, { marginBottom: 12 }]}
                   onPress={() => handleCourtLocationSelection(court.value)}
                   accessibilityRole="button"
                 >
@@ -624,7 +625,7 @@ export const ImmigrationStatusScreen: React.FC<ImmigrationStatusScreenProps> = (
                 </TouchableOpacity>
               ))}
 
-              <View style={styles.instructionBox}>
+              <View style={[styles.instructionBox, { marginTop: 8 }]}>
                 <Text style={styles.instructionTitle}>Not sure which location?</Text>
                 <Text style={styles.instructionText}>
                   Check your Notice to Appear (NTA) or court documents for the specific address.
